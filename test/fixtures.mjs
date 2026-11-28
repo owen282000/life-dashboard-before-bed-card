@@ -206,6 +206,7 @@ export function makeHass({ count = 30, keepDays = 31, language = "en-GB", timeFo
       [IDS.counter]: entity(IDS.counter, "screen_time_today"),
       [IDS.yesterday]: entity(IDS.yesterday, "screen_time_yesterday"),
       [IDS.sync]: entity(IDS.sync, "last_screen_time_sync"),
+      [IDS.slots]: entity(IDS.slots, "screen_time_timeline"),
     },
     language,
     locale: { language, time_format: timeFormat, time_zone: "server" },

@@ -111,7 +111,7 @@ Proposed addition to each day in the screen time payload:
 
 ### Card
 
-Nothing new to build: the card reads `slots`, `slot_minutes` and `since` today (`blocksFromSlots`, covered by the tests and by `docs/apps-dark.png`), shows the apps of the last hour as chips, and stops calling the number an estimate. When the integration has the sensor, the README and the editor's first guess change, and the apps get the icons and brand colors of the screen time cards.
+Nothing new to build: the card reads `slots`, `slot_minutes` and `since` today (`blocksFromSlots`, covered by the tests and by `docs/apps-dark.png`), shows the apps of the last hour as chips, and stops calling the number an estimate. The editor's first guess takes the integration's `screen_time_timeline` sensor when there is one that carries slots, found by its translation key or by the end of its entity id, and falls back to the interactive sensor and then the day total. Still open: the apps get the icons and brand colors of the screen time cards.
 
 ## Open points
 

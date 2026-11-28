@@ -721,7 +721,7 @@ function appRows(apps) {
 
 /**
  * Blocks from a `slots` attribute: a list of { start, minutes, apps }, each `slotMinutes`
- * long (or with its own `end`). This is the shape the Life Dashboard app will send.
+ * long (or with its own `end`). This is the shape of Life Dashboard's screen time timeline.
  */
 export function blocksFromSlots(slots, slotMinutes = 15) {
   const length = Number(slotMinutes) > 0 ? Number(slotMinutes) : 15;
@@ -1166,10 +1166,17 @@ function clampNumber(value, min, max, fallback) {
 export function guessEntities(hass) {
   const entries = Object.values(hass?.entities ?? {});
   const ids = Object.keys(hass?.states ?? {});
+  // Life Dashboard's timeline has the minutes and the apps per quarter of an hour. One that
+  // carries no slots (unavailable, or a phone that has not sent them) cannot be read as such.
+  const hasSlots = (id) => Array.isArray(hass?.states?.[id]?.attributes?.slots);
+  const timeline = entries.find((entry) => entry.translation_key === "screen_time_timeline" &&
+    (!entry.platform || entry.platform === PLATFORM) && hasSlots(entry.entity_id))?.entity_id ??
+    ids.find((id) => id.startsWith("sensor.") && id.endsWith("_screen_time_timeline") && hasSlots(id));
   const sleep = entries.find((entry) => entry.translation_key === "last_sleep_asleep" && (!entry.platform || entry.platform === PLATFORM))?.entity_id ??
     ids.find((id) => id.startsWith("sensor.") && id.endsWith("_last_sleep_asleep")) ??
     ids.find((id) => id.startsWith("sensor.") && id.endsWith("_health_connect_sleep_duration")) ?? "";
-  const screen = ids.find((id) => id.startsWith("binary_sensor.") && id.endsWith("_interactive")) ??
+  const screen = timeline ??
+    ids.find((id) => id.startsWith("binary_sensor.") && id.endsWith("_interactive")) ??
     entries.find((entry) => entry.translation_key === "screen_time_today" && (!entry.platform || entry.platform === PLATFORM))?.entity_id ??
     ids.find((id) => id.startsWith("sensor.") && id.endsWith("_screen_time_today")) ?? "";
   return { sleep_entity: sleep, screen_entity: screen };
