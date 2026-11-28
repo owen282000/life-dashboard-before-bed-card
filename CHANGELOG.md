@@ -6,6 +6,8 @@ All notable changes to this card are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-29
+
 ### Changed
 
 - The card picker's first guess for the screen is now Life Dashboard's screen time timeline when your Home Assistant has one, for exact minutes and the apps of the last hour. Without it the guess is what it was: a screen on/off sensor, then a day total
