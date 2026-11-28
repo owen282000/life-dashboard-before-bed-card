@@ -58,7 +58,7 @@
   const cases = {
     interactive: { title: "Screen on/off sensor and a sleep sensor", config: base },
     counter: { title: "Estimate from the day total (Life Dashboard today)", config: { ...base, screen_entity: IDS.counter } },
-    slots: { title: "Slots with apps (the app, later)", config: { ...base, screen_entity: IDS.slots } },
+    slots: { title: "Slots with apps (Life Dashboard's screen time timeline)", config: { ...base, screen_entity: IDS.slots } },
     companion: { title: "Companion app only: bedtime, wake-up and interactive", config: { sleep_entity: IDS.bedtime, wake_entity: IDS.wake, screen_entity: IDS.interactive } },
     tendays: { title: "Ten days in the recorder", config: base, hass: { keepDays: 10 } },
     short: { title: "Thirty minutes, five nights, no comparison", config: { ...base, window: 30, nights: 5, compare: false } },
@@ -203,7 +203,7 @@
 
     const Card = customElements.get(TAG);
     const stub = Card.getStubConfig(hassFor());
-    check("getStubConfig finds a sleep and a screen sensor", stub.sleep_entity === IDS.sleep && stub.screen_entity === IDS.interactive, JSON.stringify(stub));
+    check("getStubConfig finds a sleep and a screen sensor", stub.sleep_entity === IDS.sleep && stub.screen_entity === IDS.slots, JSON.stringify(stub));
     check("registered in window.customCards", window.customCards.some((entry) => entry.type === TAG));
     check("grid options are auto height", card.getGridOptions().rows === "auto");
     let threw = false;

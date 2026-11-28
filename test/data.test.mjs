@@ -334,12 +334,47 @@ test("the version is the one in package.json", () => {
   assert.equal(VERSION, pkg.version);
 });
 
-test("the picker's first guess prefers Life Dashboard's night and the phone's screen sensor", () => {
+test("the picker's first guess prefers Life Dashboard's night and its screen time timeline", () => {
   const hass = makeHass();
-  assert.deepEqual(guessEntities(hass), { sleep_entity: IDS.sleep, screen_entity: IDS.interactive });
+  assert.deepEqual(guessEntities(hass), { sleep_entity: IDS.sleep, screen_entity: IDS.slots });
   assert.deepEqual(guessEntities({ states: { "sensor.x_health_connect_sleep_duration": {}, "sensor.y_screen_time_today": {} } }),
     { sleep_entity: "sensor.x_health_connect_sleep_duration", screen_entity: "sensor.y_screen_time_today" });
   assert.deepEqual(guessEntities({}), { sleep_entity: "", screen_entity: "" });
+});
+
+test("the timeline is found by its translation key, whatever the entity is called", () => {
+  const hass = makeHass();
+  const renamed = "sensor.evening_slots";
+  const states = { ...hass.states, [renamed]: hass.states[IDS.slots] };
+  delete states[IDS.slots];
+  const entities = { ...hass.entities, [renamed]: { ...hass.entities[IDS.slots], entity_id: renamed } };
+  delete entities[IDS.slots];
+  assert.equal(guessEntities({ states, entities }).screen_entity, renamed);
+  // Another integration's sensor with the same key is not Life Dashboard's timeline.
+  entities[renamed] = { ...entities[renamed], platform: "other" };
+  assert.equal(guessEntities({ states, entities }).screen_entity, IDS.interactive);
+});
+
+test("without the entity registry the timeline is found by the end of its entity id", () => {
+  const { states } = makeHass();
+  assert.equal(guessEntities({ states }).screen_entity, IDS.slots);
+  assert.equal(guessEntities({ states: { "binary_sensor.x_screen_time_timeline": { attributes: { slots: [] } },
+    "sensor.y_screen_time_today": {} } }).screen_entity, "sensor.y_screen_time_today");
+});
+
+test("without a timeline, or with one that has no slots, the guess is what it was", () => {
+  const hass = makeHass();
+  const states = { ...hass.states };
+  const entities = { ...hass.entities };
+  delete states[IDS.slots];
+  delete entities[IDS.slots];
+  assert.equal(guessEntities({ states, entities }).screen_entity, IDS.interactive);
+  delete states[IDS.interactive];
+  assert.equal(guessEntities({ states, entities }).screen_entity, IDS.counter);
+  const empty = { ...hass.states, [IDS.slots]: { ...hass.states[IDS.slots], state: "unavailable", attributes: {} } };
+  assert.equal(guessEntities({ states: empty, entities: hass.entities }).screen_entity, IDS.interactive);
+  const quiet = { ...hass.states, [IDS.slots]: { ...hass.states[IDS.slots], attributes: { slot_minutes: 15, slots: [] } } };
+  assert.equal(guessEntities({ states: quiet, entities: hass.entities }).screen_entity, IDS.slots);
 });
 
 // ---------------------------------------------------------------- the whole model

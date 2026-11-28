@@ -44,7 +44,7 @@
 
 The card reads two sensors: one that knows when you slept, and one that knows when the screen was on. It shows what your evenings and nights looked like. It doesn't diagnose anything, give advice or score you.
 
-With the [Life Dashboard app](https://github.com/owen282000/life-dashboard-companion-app) and its [integration](https://github.com/owen282000/life-dashboard-ha), one app on your phone brings both: the night from any watch that writes to Health Connect or Apple Health, as the time actually asleep, and your Android phone's screen time next to it.
+With the [Life Dashboard app](https://github.com/owen282000/life-dashboard-companion-app) and its [integration](https://github.com/owen282000/life-dashboard-ha), one app on your phone brings both: the night from any watch that writes to Health Connect or Apple Health, as the time actually asleep, and your Android phone's use per quarter of an hour next to it, with the apps. That gives the card exact minutes and the apps of the last hour.
 
 <a href="https://play.google.com/store/apps/details?id=com.owen282000.lifedashboard&referrer=utm_source%3Dgh-beforebed-readme%26utm_medium%3Dreadme"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="60" align="middle"></a>
 
@@ -53,6 +53,7 @@ The card also works without the app. On Android, Home Assistant's Companion app 
 ## What you get
 
 - **The last hour before sleep.** The minutes of screen in the hour before you fell asleep, and how long you slept after it. Make the hour 30 or 90 minutes if that fits you better.
+- **The apps of that hour.** With the Life Dashboard app on Android, the apps you had in front before you fell asleep, each with its minutes.
 - **Seven nights on one timeline.** A row per night along the evening's clock: when the screen was on, the last hour shaded, and the night as a bar. Tap a night to see its numbers.
 - **The last 30 nights, side by side.** Evenings with little screen against the others: how many of each, when you fell asleep on average and how long you slept. It only shows when both groups have five nights, and it never says one caused the other.
 - **Honest about what it knows.** A number that is an estimate is marked with `~` and drawn as a shaded band. A night from before the history began shows a dash, not zero.
@@ -63,9 +64,9 @@ The card also works without the app. On Android, Home Assistant's Companion app 
 ### What you need
 
 - **Home Assistant 2026.3 or newer.**
-- **Two sensors, often from two different apps**: one for the night and one for the screen. [Works with any sensor](#works-with-any-sensor) lists what you can use for each.
+- **Two sensors**: one for the night and one for the screen. The Life Dashboard app brings both; without it they often come from two different apps. [Works with any sensor](#works-with-any-sensor) lists what you can use for each.
 - **An Android phone for the screen.** An iPhone can't supply it: iOS has no API that lets an app read screen time. The night can come from an iPhone or from any watch.
-- **Both sensors in the recorder.** The card reads their history from your own Home Assistant. The seven nights on the timeline need 8 days of it, which the default of 10 days covers. The table of the last 30 nights needs 31 days, so set [`purge_keep_days`](https://www.home-assistant.io/integrations/recorder/#purge_keep_days) to 31 or more if you want it.
+- **Both sensors in the recorder.** The card reads their history from your own Home Assistant. The seven nights on the timeline need 8 days of it, which the default of 10 days covers. The table of the last 30 nights needs 31 days, so set [`purge_keep_days`](https://www.home-assistant.io/integrations/recorder/#purge_keep_days) to 31 or more if you want it. Life Dashboard's screen time timeline is the exception: it keeps its own 31 days, so with it only the sleep sensor needs the recorder.
 
 ### Through the Home Assistant Marketplace
 
@@ -97,6 +98,7 @@ If it stays empty, the card says why:
 - **Sensor not found**: the entity in the card doesn't exist. The **Interactive** sensor of Home Assistant's Companion app is off until you switch it on under Manage sensors.
 - **No nights yet**: the sleep sensor has no night with a start and an end in its history. A sensor you only just added gets its first night after you next sleep.
 - **A dash where the minutes should be**: the screen sensor's history doesn't reach back to that night. The rows fill up night by night, so a new sensor needs a week for the whole timeline.
+- **A `~` before the minutes and no apps**: the card reads a day total and estimates. With Life Dashboard, pick `screen_time_timeline` as the screen sensor. If your phone has no such sensor, the app or the integration is older than the release that brings it.
 
 ## Configure
 
@@ -105,8 +107,10 @@ Add the card from the card picker, which has a visual editor, or in YAML:
 ```yaml
 type: custom:life-dashboard-before-bed-card
 sleep_entity: sensor.your_phone_last_sleep_asleep
-screen_entity: binary_sensor.your_phone_interactive
+screen_entity: sensor.your_phone_screen_time_timeline
 ```
+
+That is the setup with the Life Dashboard app. The card picker fills in both sensors when it finds them: Life Dashboard's screen time timeline first, then a screen on/off sensor, then a day total. [A setup without the app](#works-with-any-sensor) is further down.
 
 | Option | Required | Description |
 | --- | --- | --- |
@@ -132,10 +136,12 @@ Language, time format and time zone follow your Home Assistant profile.
 - **A sensor that is on while you sleep**: a bed sensor, Sleep as Android, or an `input_boolean` you switch yourself.
 - **A sensor of your own** with the night's start and end as attributes, or two timestamp sensors for the bedtime and the wake-up.
 
-**For the screen**, either of these:
+**For the screen**, any of these:
 
-- **A sensor that is on while the screen is on.** On Android that is `binary_sensor.your_phone_interactive` of Home Assistant's Companion app: switch on **Interactive** under Settings, Companion app, Manage sensors. It reports the moment the screen goes on or off, so the card is exact to the minute. This is the best source there is today.
+- **Life Dashboard's screen time timeline**: `sensor.your_phone_screen_time_timeline`, from the Android app. It holds the minutes of use per quarter of an hour and per app, so the card shows exact minutes and the apps of the last hour. See [the full version](#gets-more-with-the-life-dashboard-app) for which releases have it.
+- **A sensor that is on while the screen is on.** On Android that is `binary_sensor.your_phone_interactive` of Home Assistant's Companion app: switch on **Interactive** under Settings, Companion app, Manage sensors. It reports the moment the screen goes on or off, so the card is exact to the minute. It knows when the screen was on, not which apps, and a lit lock screen counts as use.
 - **A sensor that counts today's screen time**, such as Life Dashboard's `sensor.your_phone_screen_time_today` or `history_stats`. It has no time of day, so the card estimates: the minutes that came in between two updates were used somewhere between them. With a sync every hour that is rough; set the screen time sync in the Life Dashboard app to 15 minutes to make it closer.
+- **A sensor of your own** with a `slots` attribute in the timeline's shape: a list of `start`, `minutes` and optionally `apps`, with `slot_minutes` next to it.
 
 A setup with only Home Assistant's Companion app:
 
@@ -150,10 +156,30 @@ screen_entity: binary_sensor.your_phone_interactive
 
 ## Gets more with the Life Dashboard app
 
-The app is on [Google Play](https://play.google.com/store/apps/details?id=com.owen282000.lifedashboard&referrer=utm_source%3Dgh-beforebed-readme%26utm_medium%3Dreadme) as Health Data for Home Assistant, for €4.99 (US$4.99) once. What it adds today:
+The app is on [Google Play](https://play.google.com/store/apps/details?id=com.owen282000.lifedashboard&referrer=utm_source%3Dgh-beforebed-readme%26utm_medium%3Dreadme) as Health Data for Home Assistant, for €4.99 (US$4.99) once. Other ways to install: the same app is free as an APK [on GitHub](https://github.com/owen282000/life-dashboard-companion-app#install) and on [F-Droid](https://f-droid.org/packages/com.owen282000.lifedashboard/).
+
+With the app and the [integration](https://github.com/owen282000/life-dashboard-ha), one app on your phone gives the card everything it can show:
 
 - **The night from your watch**, on Android and iPhone, with the time actually asleep instead of the time in bed.
-- **The estimate without a second app**: if Life Dashboard already sends your screen time, the card works with `screen_time_today` as it is. It finds the phone's sync times and yesterday's total on its own to place the minutes.
+- **Exact minutes of the last hour.** The Android app sends your phone's use per quarter of an hour, and the integration keeps it in one sensor on the phone's device, `sensor.your_phone_screen_time_timeline`. The card counts the minutes of the last hour from it, so the number has no `~` and nothing is called an estimate.
+- **Which apps in that last hour.** Every quarter of an hour carries its apps, so the card shows the apps you had in front before you fell asleep, each with its minutes.
+- **A month of evenings that doesn't lean on the recorder.** The integration keeps the timeline itself for 31 days: the last eight days whole, with the apps, and of older days the three hours before each night, with the minutes and without the apps. The card reads the screen from the sensor and not from its history, so the screen side of the last 30 nights is there however many days your recorder keeps. The nights still come from the sleep sensor's history, so that sensor needs its 31 days.
+- **Your choice of apps holds here too.** An app you leave out of **Apps to send** in the app is in no quarter of an hour, since it never reaches Home Assistant. Its time still counts in the total of that quarter, so the minutes of the last hour can be more than the apps under them add up to.
+- **Picked for you.** The card picker chooses the timeline on its own when your Home Assistant has one.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/owen282000/life-dashboard-before-bed-card/main/docs/apps-light.png">
+    <img src="https://raw.githubusercontent.com/owen282000/life-dashboard-before-bed-card/main/docs/apps-dark.png" alt="The card with Life Dashboard's screen time timeline: 47 minutes on the phone in the last hour before sleep, and under it YouTube, Instagram and WhatsApp with their minutes" width="560">
+  </picture>
+  <br><sub>Sample data from a made-up phone, read from the screen time timeline. The apps under the numbers are those of the last hour before sleep.</sub>
+</p>
+
+The timeline comes with version 1.35.0 of the Android app and version 1.7.0 of the integration, and needs both. It is for Android: an iPhone has no screen time to send.
+
+### With an older version of the app
+
+If Life Dashboard already sends your screen time, the card also works with `sensor.your_phone_screen_time_today` as it is. That sensor has a total per day and no time of day, so the card estimates where the minutes were, from how the total grew between syncs. It finds the phone's sync times and yesterday's total on its own to place them, marks every number with `~` and says the numbers are estimated.
 
 <p align="center">
   <picture>
@@ -163,11 +189,7 @@ The app is on [Google Play](https://play.google.com/store/apps/details?id=com.ow
   <br><sub>Sample data, estimated from a day total that syncs once an hour. The footer of the card says the numbers are estimated.</sub>
 </p>
 
-Other ways to install: the same app is free as an APK [on GitHub](https://github.com/owen282000/life-dashboard-companion-app#install) and on [F-Droid](https://f-droid.org/packages/com.owen282000.lifedashboard/).
-
-What comes with a next version of the app and the integration:
-
-- **Which apps in that last hour.** The Android app already reads when each app was in front, but sends only the day's total. A coming version sends the use per quarter of an hour and per app, and the card then shows the apps of the last hour and drops the `~`. The card reads that shape already, so it will be a matter of picking the new sensor. [The design](https://github.com/owen282000/life-dashboard-before-bed-card/blob/main/docs/design.md) has the details. Until that version is out, use the interactive sensor for exact minutes.
+[The design](https://github.com/owen282000/life-dashboard-before-bed-card/blob/main/docs/design.md) has the details of both.
 
 ## Colors
 
