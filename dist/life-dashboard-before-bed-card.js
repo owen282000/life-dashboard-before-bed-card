@@ -3,7 +3,7 @@
 // A single ES module with no dependencies and no build step. The pure data functions are
 // exported so test/data.test.mjs can run them under Node.
 
-export const VERSION = "0.2.0";
+export const VERSION = "0.2.1";
 
 const TAG = "life-dashboard-before-bed-card";
 const PLATFORM = "life_dashboard";
