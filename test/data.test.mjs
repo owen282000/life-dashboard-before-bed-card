@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   MIN_GROUP,
   VERSION,
+  appLook,
   appsIn,
   axisFor,
   axisTicks,
@@ -18,6 +19,7 @@ import {
   formatDuration,
   formatMinutes,
   formatSinceNoon,
+  readableOn,
   guessEntities,
   historyRows,
   loadModel,
@@ -458,4 +460,29 @@ test("the options set the window, the nights shown and the comparison", async ()
 
 test("the sample runs in a zone without daylight saving", () => {
   assert.equal(TIME_ZONE, "Etc/GMT-1");
+});
+
+test("a known app gets its brand color and icon, as on the Screen Time cards", () => {
+  assert.deepEqual(appLook({ package: "com.google.android.youtube", minutes: 19 }),
+    { name: "YouTube", color: "#FF0033", icon: "mdi:youtube", glyph: "#fff" });
+  assert.equal(appLook({ package: "com.reddit.frontpage" }).icon, "mdi:reddit");
+  assert.equal(appLook({ package: "com.snapchat.android" }).glyph, "#111");
+});
+
+test("an app without an icon keeps its letter, and an unknown app a color from its package", () => {
+  const tiktok = appLook({ package: "com.zhiliaoapp.musically" });
+  assert.equal(tiktok.name, "TikTok");
+  assert.equal(tiktok.icon, null);
+  const unknown = appLook({ package: "org.example.reader" });
+  assert.equal(unknown.name, "Reader");
+  assert.equal(unknown.icon, null);
+  assert.match(unknown.color, /^hsl\(/);
+  assert.equal(appLook({ name: "WhatsApp" }).icon, "mdi:whatsapp");
+  assert.equal(appLook({ package: "com.whatsapp", name: "WhatsApp Messenger" }).name, "WhatsApp Messenger");
+});
+
+test("text on an app tile stays readable", () => {
+  assert.equal(readableOn("#FFFC00"), "#111");
+  assert.equal(readableOn("#000000"), "#fff");
+  assert.equal(readableOn("linear-gradient(135deg,#FEDA75 0%,#4F5BD5 100%)"), "#fff");
 });

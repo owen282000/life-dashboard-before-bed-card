@@ -21,6 +21,146 @@ const COMPARE_DAYS = 30;
 export const MIN_GROUP = 5;
 const HISTORY_TTL = 10 * MIN;
 
+// Popular Android apps: package, name, brand color, icon. The same list as the Screen Time
+// cards, so an app looks the same on both. An app without an icon in Home Assistant's set
+// gets its first letter on its color; any other app gets a color derived from its package.
+const CATALOG = new Map(
+  [
+    ["com.google.android.youtube", "YouTube", "#FF0033", "mdi:youtube"],
+    ["com.google.android.apps.youtube.kids", "YouTube Kids", "#FF0033", "mdi:youtube"],
+    ["com.google.android.apps.youtube.music", "YouTube Music", "#FF0033", null],
+    ["com.android.chrome", "Chrome", "#1A73E8", "mdi:google-chrome"],
+    ["com.google.android.gm", "Gmail", "#EA4335", "mdi:gmail"],
+    ["com.google.android.apps.maps", "Maps", "#34A853", "mdi:google-maps"],
+    ["com.google.android.apps.photos", "Photos", "#FBBC04", "mdi:image-multiple"],
+    ["com.google.android.apps.docs", "Drive", "#1FA463", "mdi:google-drive"],
+    ["com.google.android.calendar", "Calendar", "#4285F4", "mdi:calendar-month"],
+    ["com.google.android.apps.messaging", "Messages", "#1A73E8", "mdi:message-text"],
+    ["com.google.android.dialer", "Phone", "#34A853", "mdi:phone"],
+    ["com.android.vending", "Play Store", "#01875F", "mdi:google-play"],
+    ["com.google.android.googlequicksearchbox", "Google", "#4285F4", "mdi:google"],
+    ["com.google.android.apps.nbu.files", "Files", "#1A73E8", "mdi:folder"],
+    ["com.google.android.keep", "Keep", "#FBBC04", "mdi:lightbulb"],
+    ["com.google.android.apps.translate", "Translate", "#4285F4", "mdi:translate"],
+    ["com.google.android.apps.fitness", "Fit", "#EA4335", "mdi:google-fit"],
+    ["com.google.android.apps.tachyon", "Meet", "#00897B", "mdi:video"],
+    ["com.google.android.deskclock", "Clock", "#4285F4", "mdi:clock-outline"],
+    ["com.google.android.GoogleCamera", "Camera", "#4285F4", "mdi:camera"],
+    ["com.google.android.apps.walletnfcrel", "Wallet", "#4285F4", "mdi:wallet"],
+    ["com.google.android.apps.googleassistant", "Assistant", "#4285F4", "mdi:google-assistant"],
+    ["com.google.android.apps.chromecast.app", "Google Home", "#4285F4", "mdi:home-automation"],
+    ["com.google.android.contacts", "Contacts", "#4285F4", "mdi:account-box"],
+    ["com.google.android.apps.authenticator2", "Authenticator", "#4285F4", "mdi:shield-key"],
+    ["com.google.android.apps.bard", "Gemini", "#4285F4", "mdi:star-four-points"],
+    ["com.google.android.apps.nexuslauncher", "Pixel Launcher", "#5F6368", "mdi:home"],
+    ["com.google.android.apps.recorder", "Recorder", "#EA4335", "mdi:microphone"],
+    ["com.android.settings", "Settings", "#5F6368", "mdi:cog"],
+    ["com.whatsapp", "WhatsApp", "#25D366", "mdi:whatsapp"],
+    ["com.whatsapp.w4b", "WhatsApp Business", "#25D366", "mdi:whatsapp"],
+    ["com.instagram.android", "Instagram", "linear-gradient(135deg,#FEDA75 0%,#FA7E1E 25%,#D62976 55%,#962FBF 80%,#4F5BD5 100%)", "mdi:instagram"],
+    ["com.instagram.barcelona", "Threads", "#000000", null],
+    ["com.facebook.katana", "Facebook", "#0866FF", "mdi:facebook"],
+    ["com.facebook.lite", "Facebook Lite", "#0866FF", "mdi:facebook"],
+    ["com.facebook.orca", "Messenger", "#0084FF", "mdi:facebook-messenger"],
+    ["com.zhiliaoapp.musically", "TikTok", "#000000", null],
+    ["com.ss.android.ugc.trill", "TikTok", "#000000", null],
+    ["com.snapchat.android", "Snapchat", "#FFFC00", "mdi:snapchat"],
+    ["com.twitter.android", "X", "#000000", null],
+    ["com.reddit.frontpage", "Reddit", "#FF4500", "mdi:reddit"],
+    ["com.pinterest", "Pinterest", "#E60023", "mdi:pinterest"],
+    ["com.linkedin.android", "LinkedIn", "#0A66C2", "mdi:linkedin"],
+    ["org.telegram.messenger", "Telegram", "#229ED9", null],
+    ["org.thoughtcrime.securesms", "Signal", "#3A76F0", null],
+    ["com.discord", "Discord", "#5865F2", null],
+    ["com.tumblr", "Tumblr", "#001935", null],
+    ["com.bereal.ft", "BeReal", "#000000", null],
+    ["com.viber.voip", "Viber", "#7360F2", null],
+    ["jp.naver.line.android", "LINE", "#06C755", null],
+    ["com.tencent.mm", "WeChat", "#07C160", "mdi:wechat"],
+    ["org.joinmastodon.android", "Mastodon", "#6364FF", "mdi:mastodon"],
+    ["xyz.blueskyweb.app", "Bluesky", "#1185FE", null],
+    ["com.kakao.talk", "KakaoTalk", "#FEE500", null],
+    ["com.netflix.mediaclient", "Netflix", "#E50914", "mdi:netflix"],
+    ["com.disney.disneyplus", "Disney+", "#113CCF", null],
+    ["com.amazon.avod.thirdpartyclient", "Prime Video", "#00A8E1", null],
+    ["tv.twitch.android.app", "Twitch", "#9146FF", "mdi:twitch"],
+    ["com.spotify.music", "Spotify", "#1DB954", "mdi:spotify"],
+    ["com.soundcloud.android", "SoundCloud", "#FF5500", "mdi:soundcloud"],
+    ["com.apple.android.music", "Apple Music", "#FA243C", null],
+    ["deezer.android.app", "Deezer", "#A238FF", null],
+    ["com.shazam.android", "Shazam", "#0088FF", null],
+    ["au.com.shiftyjelly.pocketcasts", "Pocket Casts", "#F43E37", "mdi:podcast"],
+    ["com.audible.application", "Audible", "#F8991C", null],
+    ["com.plexapp.android", "Plex", "#E5A00D", "mdi:plex"],
+    ["org.videolan.vlc", "VLC", "#FF8800", "mdi:vlc"],
+    ["com.roblox.client", "Roblox", "#232527", null],
+    ["com.mojang.minecraftpe", "Minecraft", "#5B8C32", "mdi:minecraft"],
+    ["com.supercell.clashofclans", "Clash of Clans", "#F3B814", null],
+    ["com.supercell.clashroyale", "Clash Royale", "#2F6FD6", null],
+    ["com.supercell.brawlstars", "Brawl Stars", "#FFC107", null],
+    ["com.king.candycrushsaga", "Candy Crush", "#F06EAA", null],
+    ["com.epicgames.fortnite", "Fortnite", "#1A1A2E", null],
+    ["com.nianticlabs.pokemongo", "Pokémon GO", "#FFCB05", "mdi:pokeball"],
+    ["com.innersloth.spacemafia", "Among Us", "#C51111", null],
+    ["com.chess", "Chess.com", "#81B64C", "mdi:chess-pawn"],
+    ["com.duolingo", "Duolingo", "#58CC02", null],
+    ["com.microsoft.teams", "Teams", "#6264A7", "mdi:microsoft-teams"],
+    ["com.microsoft.office.outlook", "Outlook", "#0078D4", "mdi:microsoft-outlook"],
+    ["com.microsoft.office.word", "Word", "#2B579A", "mdi:microsoft-word"],
+    ["com.microsoft.office.excel", "Excel", "#217346", "mdi:microsoft-excel"],
+    ["com.microsoft.emmx", "Edge", "#0078D7", "mdi:microsoft-edge"],
+    ["com.slack", "Slack", "#4A154B", "mdi:slack"],
+    ["us.zoom.videomeetings", "Zoom", "#0B5CFF", null],
+    ["org.mozilla.firefox", "Firefox", "#FF7139", "mdi:firefox"],
+    ["com.brave.browser", "Brave", "#FB542B", null],
+    ["com.opera.browser", "Opera", "#FF1B2D", "mdi:opera"],
+    ["com.sec.android.app.sbrowser", "Samsung Internet", "#6F5BEB", null],
+    ["com.duckduckgo.mobile.android", "DuckDuckGo", "#DE5833", null],
+    ["com.notion.id", "Notion", "#000000", null],
+    ["com.todoist", "Todoist", "#E44332", null],
+    ["com.evernote", "Evernote", "#00A82D", "mdi:evernote"],
+    ["com.dropbox.android", "Dropbox", "#0061FF", "mdi:dropbox"],
+    ["com.amazon.mShop.android.shopping", "Amazon", "#FF9900", null],
+    ["com.ebay.mobile", "eBay", "#E53238", null],
+    ["com.paypal.android.p2pmobile", "PayPal", "#003087", null],
+    ["com.ubercab", "Uber", "#000000", null],
+    ["com.airbnb.android", "Airbnb", "#FF5A5F", null],
+    ["com.openai.chatgpt", "ChatGPT", "#10A37F", null],
+    ["com.anthropic.claude", "Claude", "#D97757", null],
+    ["com.github.android", "GitHub", "#181717", "mdi:github"],
+    ["io.homeassistant.companion.android", "Home Assistant", "#18BCF2", "mdi:home-assistant"],
+    ["io.homeassistant.companion.android.minimal", "Home Assistant", "#18BCF2", "mdi:home-assistant"],
+    ["com.owen282000.lifedashboard", "Life Dashboard", "#30B77E", "mdi:heart-pulse"],
+    ["com.strava", "Strava", "#FC4C02", null],
+    ["com.fitbit.FitbitMobile", "Fitbit", "#00B0B9", null],
+    ["com.sec.android.app.shealth", "Samsung Health", "#1ABC9C", null],
+    ["com.garmin.android.apps.connectmobile", "Garmin Connect", "#000000", null],
+    ["com.sec.android.app.launcher", "One UI Home", "#5F6368", "mdi:home"],
+    ["com.sec.android.gallery3d", "Gallery", "#E2445C", "mdi:image-multiple"],
+    ["com.sec.android.app.camera", "Camera", "#5F6368", "mdi:camera"],
+    ["com.samsung.android.messaging", "Messages", "#3C7BF0", "mdi:message-text"],
+    ["com.samsung.android.dialer", "Phone", "#34A853", "mdi:phone"],
+    ["com.android.camera2", "Camera", "#5F6368", "mdi:camera"],
+    ["com.waze", "Waze", "#33CCFF", "mdi:waze"],
+    ["com.booking", "Booking.com", "#003580", null],
+    ["com.ing.mobile", "ING", "#FF6200", null],
+    ["nl.rabomobiel", "Rabobank", "#000099", null],
+    ["com.bunq.android", "bunq", "#2F3B4C", null],
+    ["com.marktplaats.android", "Marktplaats", "#2D3C4D", null],
+    ["com.bol.shop", "bol", "#0000A4", null],
+    ["nl.nu.android", "NU.nl", "#002E54", null],
+    ["nl.nos.app", "NOS", "#E61E14", null],
+    ["com.revolut.revolut", "Revolut", "#191C1F", null],
+    ["com.vinted", "Vinted", "#09B1BA", null],
+  ].map(([pkg, name, color, icon]) => [pkg, { name, color, icon }]),
+);
+// For sources that only give a name, such as top_apps: the first package with that name.
+const CATALOG_BY_NAME = new Map();
+for (const entry of CATALOG.values()) {
+  const key = entry.name.toLowerCase();
+  if (!CATALOG_BY_NAME.has(key)) CATALOG_BY_NAME.set(key, entry);
+}
+
 const STRINGS = {
   en: {
     title: "Before bed",
@@ -930,6 +1070,27 @@ function appName(app) {
   return last.charAt(0).toUpperCase() + last.slice(1);
 }
 
+/** Name, background, icon and glyph color of an app, as the Screen Time cards show it. */
+export function appLook(app) {
+  const known = (app.package && CATALOG.get(app.package)) ||
+    (!app.package && app.name && CATALOG_BY_NAME.get(app.name.toLowerCase())) || {};
+  const name = app.name || known.name || appName(app);
+  const color = known.color || hashColor(app.package || name);
+  return { name, color, icon: known.icon || null, glyph: readableOn(color) };
+}
+
+/** White on dark backgrounds, near-black on light ones such as Snapchat's yellow. */
+export function readableOn(color) {
+  const match = /^#([0-9a-f]{6})$/i.exec(color || "");
+  if (!match) return "#fff";
+  const n = parseInt(match[1], 16);
+  const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45 ? "#111" : "#fff";
+}
+
 // ---------------------------------------------------------------- DOM
 
 // DOM is only ever built through these helpers: values reach the page as text nodes and
@@ -1001,7 +1162,8 @@ const STYLE = `
   .app { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; background: var(--_raised);
     border-radius: 999px; padding: 3px 10px 3px 3px; max-width: 100%; }
   .app .ico { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; color: #fff;
-    font-weight: 700; font-size: 10px; flex: none; }
+    font-weight: 700; font-size: 10px; flex: none; --mdc-icon-size: 13px; overflow: hidden;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--_ink) 10%, transparent); }
   .app .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .app b { font-variant-numeric: tabular-nums; font-weight: 600; }
 
@@ -1360,11 +1522,11 @@ class BeforeBedCard extends Base {
     const heroKey = model.kind === "onoff" ? "heroScreen" : model.exact ? "heroPhone" : "heroEstimate";
     const legendKey = model.kind === "onoff" ? "legendScreen" : model.exact ? "legendPhone" : "legendEstimate";
     const apps = picked.apps.slice(0, 4).map((app) => {
-      const name = appName(app);
+      const look = appLook(app);
       return el("span", { class: "app" },
-        el("span", { class: "ico", "aria-hidden": "true", style: { background: hashColor(app.package || name) } },
-          Array.from(name)[0]?.toUpperCase() ?? "?"),
-        el("span", { class: "n" }, name), el("b", {}, d(app.minutes)));
+        el("span", { class: "ico", "aria-hidden": "true", style: { background: look.color, color: look.glyph } },
+          look.icon ? el("ha-icon", { icon: look.icon }) : Array.from(look.name)[0]?.toUpperCase() ?? "?"),
+        el("span", { class: "n" }, look.name), el("b", {}, d(app.minutes)));
     });
 
     return [

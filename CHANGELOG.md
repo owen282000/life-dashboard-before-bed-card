@@ -6,6 +6,10 @@ All notable changes to this card are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The apps of the last hour show their own icon and brand color, the same as on the Screen Time cards, for about 130 popular apps. Any other app keeps its first letter on a color of its own
+
 ## [0.2.0] - 2026-11-29
 
 ### Changed
